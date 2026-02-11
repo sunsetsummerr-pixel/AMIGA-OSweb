@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="dashboard-container">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2>AMIGA OS</h2>
+            <p>Inventory System</p>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('dashboard') }}"><i class="fas fa-home"></i> Dashboard</a></li>
+            <li><a href="{{ url_for('inventory') }}"><i class="fas fa-boxes"></i> Inventory</a></li>
+            <li><a href="{{ url_for('stock_in') }}"><i class="fas fa-arrow-down"></i> Stock In</a></li>
+            <li><a href="{{ url_for('stock_out') }}"><i class="fas fa-arrow-up"></i> Stock Out</a></li>
+            <li><a href="{{ url_for('reports') }}"><i class="fas fa-chart-bar"></i> Reports</a></li>
+            {% if session.role == 'owner' %}
+            <li><a href="{{ url_for('budget') }}"><i class="fas fa-wallet"></i> Budget</a></li>
+            {% endif %}
+            <li><a href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+        </ul>
+    </aside>
+    
+    <main class="main-content">
+        <div class="header">
+            <h1>Stock In - Receive Materials</h1>
+            <div style="display: flex; gap: 0.5rem;">
+                <button class="btn btn-success" onclick="window.print()">
+                    <i class="fas fa-print"></i> Print
+                </button>
+                <button class="btn btn-primary" onclick="openModal('receiveModal')">
+                    <i class="fas fa-plus"></i> Receive Stock
+                </button>
+            </div>
+        </div>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <div class="content-box">
+            <div class="print-header">
+                <h2>AMIGA OS Construction</h2>
+                <h3>Stock In Report</h3>
+            </div>
+            <div class="print-date">
+                Generated: <span id="printDate"></span>
+            </div>
+            
+            <div class="content-header">
+                <h2>Receipt History</h2>
+            </div>
+            
+            <div class="filters">
+                <div class="search-box">
+                    <input type="text" placeholder="Search receipts..." onkeyup="searchTable('receiptTable')">
+                </div>
+                <select onchange="window.location.href='?filter=' + this.value">
+                    <option value="all" {% if current_filter == 'all' %}selected{% endif %}>All Records</option>
+                    <option value="today" {% if current_filter == 'today' %}selected{% endif %}>Today</option>
+                    <option value="month" {% if current_filter == 'month' %}selected{% endif %}>This Month</option>
+                    <option value="year" {% if current_filter == 'year' %}selected{% endif %}>This Year</option>
+                </select>
+            </div>
+            
+            <table id="receiptTable">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Item Code</th>
+                        <th>Item Name</th>
+                        <th>Quantity</th>
+                        <th>Reference #</th>
+                        <th>Supplier</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in recent %}
+                    <tr>
+                        <td>{{ r.movement_date }}</td>
+                        <td>{{ r.item_code }}</td>
+                        <td>{{ r.item_name }}</td>
+                        <td>{{ r.quantity }}</td>
+                        <td>{{ r.reference_number or '-' }}</td>
+                        <td>{{ r.supplier or '-' }}</td>
+                        <td>{{ r.notes or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+
+<div id="receiveModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Receive Stock</h2>
+            <span class="close" onclick="closeModal('receiveModal')">&times;</span>
+        </div>
+        <form method="POST" action="{{ url_for('add_stock_in') }}">
+            <div class="form-group">
+                <label>Select Item</label>
+                <select name="item_code" required>
+                    <option value="">-- Choose Item --</option>
+                    {% for item in items %}
+                        <option value="{{ item.item_code }}">{{ item.item_code }} - {{ item.item_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Quantity Received</label>
+                <input type="number" step="0.01" name="quantity" min="0.01" required>
+            </div>
+            <div class="form-group">
+                <label>Reference Number (PO, DR, Invoice)</label>
+                <input type="text" name="reference_number">
+            </div>
+            <div class="form-group">
+                <label>Supplier</label>
+                <input type="text" name="supplier">
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea name="notes" rows="2"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Receive Stock</button>
+        </form>
+    </div>
+</div>
+
+<script>
+document.getElementById('printDate').textContent = new Date().toLocaleString();
+</script>
+{% endblock %}

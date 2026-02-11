@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="dashboard-container">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2>AMIGA OS</h2>
+            <p>Inventory System</p>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('dashboard') }}"><i class="fas fa-home"></i> Dashboard</a></li>
+            <li><a href="{{ url_for('inventory') }}"><i class="fas fa-boxes"></i> Inventory</a></li>
+            <li><a href="{{ url_for('stock_in') }}"><i class="fas fa-arrow-down"></i> Stock In</a></li>
+            <li><a href="{{ url_for('stock_out') }}"><i class="fas fa-arrow-up"></i> Stock Out</a></li>
+            <li><a href="{{ url_for('reports') }}"><i class="fas fa-chart-bar"></i> Reports</a></li>
+            <li><a href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+        </ul>
+    </aside>
+    
+    <main class="main-content">
+        <div class="header">
+            <h1>Dashboard</h1>
+            <span><i class="fas fa-user"></i> {{ session.username }}</span>
+        </div>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <div class="stats-grid">
+            <div class="stat-card primary">
+                <h3>Total Items</h3>
+                <div class="value">{{ total_items }}</div>
+            </div>
+            <div class="stat-card success">
+                <h3>Total Value</h3>
+                <div class="value">₱{{ "%.2f"|format(total_value) }}</div>
+            </div>
+            <div class="stat-card warning">
+                <h3>Low Stock</h3>
+                <div class="value">{{ low_stock }}</div>
+            </div>
+            <div class="stat-card danger">
+                <h3>Out of Stock</h3>
+                <div class="value">{{ out_of_stock }}</div>
+            </div>
+        </div>
+        
+        <div class="content-box">
+            <div class="content-header">
+                <h2>⚠️ Low Stock Alerts</h2>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Item Code</th>
+                        <th>Item Name</th>
+                        <th>Current Stock</th>
+                        <th>Min Level</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in low_stock_items %}
+                    <tr>
+                        <td>{{ item.item_code }}</td>
+                        <td>{{ item.item_name }}</td>
+                        <td>{{ item.current_stock }} {{ item.unit }}</td>
+                        <td>{{ item.min_stock_level }} {{ item.unit }}</td>
+                        <td>
+                            {% if item.current_stock == 0 %}
+                                <span class="badge badge-danger">Out of Stock</span>
+                            {% else %}
+                                <span class="badge badge-warning">Low Stock</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="content-box">
+            <div class="content-header">
+                <h2>Recent Stock Movements</h2>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Item</th>
+                        <th>Quantity</th>
+                        <th>Details</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for mov in recent_movements %}
+                    <tr>
+                        <td>
+                            {% if mov.movement_type == 'IN' %}
+                                <span class="badge badge-success">IN</span>
+                            {% else %}
+                                <span class="badge badge-danger">OUT</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ mov.item_name }}</td>
+                        <td>{{ mov.quantity }}</td>
+                        <td>
+                            {% if mov.movement_type == 'IN' %}
+                                {{ mov.supplier or 'N/A' }}
+                            {% else %}
+                                {{ mov.project_site or mov.requested_by or 'N/A' }}
+                            {% endif %}
+                        </td>
+                        <td>{{ mov.movement_date }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+{% endblock %}

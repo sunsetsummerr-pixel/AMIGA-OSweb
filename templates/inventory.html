@@ -1,0 +1,389 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="dashboard-container">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <h2><i class="fas fa-building"></i> AMIGA OS</h2>
+            <p>Inventory System</p>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="{{ url_for('dashboard') }}"><i class="fas fa-home"></i> Dashboard</a></li>
+            <li><a href="{{ url_for('inventory') }}"><i class="fas fa-boxes"></i> Inventory</a></li>
+            <li><a href="{{ url_for('stock_in') }}"><i class="fas fa-arrow-down"></i> Stock In</a></li>
+            <li><a href="{{ url_for('stock_out') }}"><i class="fas fa-arrow-up"></i> Stock Out</a></li>
+            <li><a href="{{ url_for('reports') }}"><i class="fas fa-chart-bar"></i> Reports</a></li>
+            {% if session.role == 'ceo' %}
+            <li><a href="{{ url_for('budget') }}"><i class="fas fa-wallet"></i> Budget</a></li>
+            {% endif %}
+            <li><a href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+        </ul>
+    </aside>
+    
+    <main class="main-content">
+        <div class="header">
+            <div>
+                <h1><i class="fas fa-boxes"></i> Inventory Management</h1>
+                <p class="header-subtitle">Manage your construction materials</p>
+            </div>
+            <div class="header-actions">
+                <span class="user-badge">
+                    <i class="fas fa-{% if session.role == 'ceo' %}user-tie{% else %}hard-hat{% endif %}"></i>
+                    {{ session.full_name }}
+                </span>
+                <button class="btn btn-primary" onclick="openModal('addModal')">
+                    <i class="fas fa-plus"></i> Add New Item
+                </button>
+            </div>
+        </div>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible">
+                        <i class="fas fa-{% if category == 'success' %}check-circle{% elif category == 'error' %}times-circle{% elif category == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %}"></i>
+                        <span>{{ message }}</span>
+                        <button class="alert-close" onclick="this.parentElement.remove()">×</button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <div class="content-box">
+            <div class="filters">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search by code or name..." onkeyup="searchTable()" id="searchInput">
+                </div>
+                <select onchange="window.location.href='?category=' + this.value" class="filter-select">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.category }}" {% if request.args.get('category') == cat.category %}selected{% endif %}>
+                            {{ cat.category }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="table-container">
+                <table id="inventoryTable">
+                    <thead>
+                        <tr>
+                            <th><i class="fas fa-barcode"></i> Code</th>
+                            <th><i class="fas fa-box"></i> Item Name</th>
+                            <th><i class="fas fa-tags"></i> Category</th>
+                            <th><i class="fas fa-cubes"></i> Stock</th>
+                            <th><i class="fas fa-chart-line"></i> Min Level</th>
+                            <th><i class="fas fa-dollar-sign"></i> Unit Price</th>
+                            <th><i class="fas fa-calculator"></i> Total Value</th>
+                            <th><i class="fas fa-map-marker-alt"></i> Location</th>
+                            <th><i class="fas fa-info-circle"></i> Status</th>
+                            <th><i class="fas fa-cog"></i> Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in items %}
+                        <tr>
+                            <td><strong>{{ item.item_code }}</strong></td>
+                            <td>{{ item.item_name }}</td>
+                            <td><span class="category-badge">{{ item.category }}</span></td>
+                            <td><strong>{{ item.current_stock }}</strong> {{ item.unit }}</td>
+                            <td>{{ item.min_stock_level }}</td>
+                            <td>₱{{ "%.2f"|format(item.unit_price) }}</td>
+                            <td><strong>₱{{ "%.2f"|format(item.current_stock * item.unit_price) }}</strong></td>
+                            <td>{{ item.location or '-' }}</td>
+                            <td>
+                                {% if item.current_stock == 0 %}
+                                    <span class="badge badge-danger"><i class="fas fa-times-circle"></i> Out of Stock</span>
+                                {% elif item.current_stock <= item.min_stock_level %}
+                                    <span class="badge badge-warning"><i class="fas fa-exclamation-triangle"></i> Low Stock</span>
+                                {% else %}
+                                    <span class="badge badge-success"><i class="fas fa-check-circle"></i> In Stock</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn btn-success btn-sm" onclick="openModal('edit{{ item.item_code }}')" title="Edit Item">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    {% if session.role == 'ceo' %}
+                                    <a href="{{ url_for('delete_inventory', item_code=item.item_code) }}" 
+                                       class="btn btn-danger btn-sm"
+                                       onclick="return confirmDelete('{{ item.item_name }}')"
+                                       title="Delete Item">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        
+                        <!-- Edit Modal for each item -->
+                        <div id="edit{{ item.item_code }}" class="modal">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h2><i class="fas fa-edit"></i> Edit {{ item.item_name }}</h2>
+                                    <span class="close" onclick="closeModal('edit{{ item.item_code }}')">&times;</span>
+                                </div>
+                                <form method="POST" action="{{ url_for('update_inventory', item_code=item.item_code) }}">
+                                    <div class="form-group">
+                                        <label><i class="fas fa-dollar-sign"></i> Unit Price (₱)</label>
+                                        <input type="number" step="0.01" name="unit_price" value="{{ item.unit_price }}" required min="0">
+                                    </div>
+                                    <div class="form-group">
+                                        <label><i class="fas fa-chart-line"></i> Minimum Stock Level</label>
+                                        <input type="number" name="min_stock_level" value="{{ item.min_stock_level }}" required min="0">
+                                    </div>
+                                    <div class="form-group">
+                                        <label><i class="fas fa-map-marker-alt"></i> Location</label>
+                                        <input type="text" name="location" value="{{ item.location }}" placeholder="e.g., Warehouse A, Shelf 3">
+                                    </div>
+                                    <div class="form-actions">
+                                        <button type="button" class="btn btn-secondary" onclick="closeModal('edit{{ item.item_code }}')">Cancel</button>
+                                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Update Item</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Add New Item Modal -->
+<div id="addModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2><i class="fas fa-plus-circle"></i> Add New Inventory Item</h2>
+            <span class="close" onclick="closeModal('addModal')">&times;</span>
+        </div>
+        <form method="POST" action="{{ url_for('add_inventory') }}" id="addItemForm">
+            <div class="form-row">
+                <div class="form-group">
+                    <label><i class="fas fa-barcode"></i> Item Code <span class="required">*</span></label>
+                    <input type="text" name="item_code" id="itemCode" required placeholder="e.g., PVC-P-2" style="text-transform: uppercase;">
+                    <small class="form-help">Use unique alphanumeric code</small>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-box"></i> Item Name <span class="required">*</span></label>
+                    <input type="text" name="item_name" id="itemName" required placeholder="e.g., PVC Pipe 2 inch">
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label><i class="fas fa-tags"></i> Category <span class="required">*</span></label>
+                    <input type="text" name="category" required placeholder="e.g., PVC Pipes, Hardware" list="categoryList">
+                    <datalist id="categoryList">
+                        {% for cat in categories %}
+                            <option value="{{ cat.category }}">
+                        {% endfor %}
+                    </datalist>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-balance-scale"></i> Unit <span class="required">*</span></label>
+                    <input type="text" name="unit" required placeholder="pcs, bags, kg, meters" list="unitList">
+                    <datalist id="unitList">
+                        <option value="pcs">
+                        <option value="bags">
+                        <option value="kg">
+                        <option value="meters">
+                        <option value="liters">
+                        <option value="boxes">
+                    </datalist>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label><i class="fas fa-chart-line"></i> Minimum Stock Level <span class="required">*</span></label>
+                    <input type="number" name="min_stock_level" value="10" required min="0">
+                    <small class="form-help">Alert when stock falls below this</small>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-dollar-sign"></i> Unit Price (₱) <span class="required">*</span></label>
+                    <input type="number" step="0.01" name="unit_price" required min="0" placeholder="0.00">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label><i class="fas fa-map-marker-alt"></i> Storage Location</label>
+                <input type="text" name="location" placeholder="e.g., Warehouse A, Shelf 3">
+            </div>
+            
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('addModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add Item</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.header-subtitle {
+    color: var(--gray);
+    font-size: 0.95rem;
+    margin-top: 0.25rem;
+}
+
+.header-actions {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.user-badge {
+    padding: 0.5rem 1rem;
+    background: var(--light);
+    border-radius: 25px;
+    font-size: 0.9rem;
+    color: var(--dark);
+    font-weight: 500;
+}
+
+.user-badge i {
+    margin-right: 0.5rem;
+    color: var(--primary);
+}
+
+.filters {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.search-box {
+    flex: 1;
+    min-width: 250px;
+    position: relative;
+}
+
+.search-box i {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--gray);
+}
+
+.search-box input {
+    width: 100%;
+    padding: 0.75rem 1rem 0.75rem 2.5rem;
+    border: 2px solid var(--light);
+    border-radius: 10px;
+    font-size: 0.95rem;
+}
+
+.filter-select {
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--light);
+    border-radius: 10px;
+    font-size: 0.95rem;
+    min-width: 200px;
+}
+
+.table-container {
+    overflow-x: auto;
+}
+
+.category-badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    background: var(--light);
+    border-radius: 15px;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.form-help {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--gray);
+    font-size: 0.85rem;
+}
+
+.required {
+    color: var(--danger);
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--light);
+}
+
+.alert-dismissible {
+    position: relative;
+    padding-right: 3rem;
+}
+
+.alert-close {
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: inherit;
+    opacity: 0.6;
+}
+
+.alert-close:hover {
+    opacity: 1;
+}
+
+@media (max-width: 768px) {
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+    
+    .header-actions {
+        flex-direction: column;
+        align-items: flex-start;
+        width: 100%;
+    }
+}
+</style>
+
+<script>
+function searchTable() {
+    const input = document.getElementById('searchInput');
+    const filter = input.value.toUpperCase();
+    const table = document.getElementById('inventoryTable');
+    const tr = table.getElementsByTagName('tr');
+    
+    for (let i = 1; i < tr.length; i++) {
+        let txtValue = tr[i].textContent || tr[i].innerText;
+        if (txtValue.toUpperCase().indexOf(filter) > -1) {
+            tr[i].style.display = '';
+        } else {
+            tr[i].style.display = 'none';
+        }
+    }
+}
+
+// Auto-uppercase item code
+document.getElementById('itemCode').addEventListener('input', function(e) {
+    this.value = this.value.toUpperCase();
+});
+</script>
+{% endblock %}

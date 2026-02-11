@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="splash-container">
+    <div class="splash-overlay"></div>
+    <div class="splash-content">
+        <div class="splash-logo-container">
+            <div class="splash-logo">
+                <img src="{{ url_for('static', filename='logo.png') }}" alt="AMIGA OS Logo">
+            </div>
+            <div class="logo-glow"></div>
+        </div>
+        
+        <h1 class="splash-title">
+            <span class="title-main">AMIGA OS</span>
+            <span class="title-accent">Construction</span>
+        </h1>
+        
+        <p class="splash-subtitle">
+            <i class="fas fa-tools"></i>
+            Professional Inventory Management System
+        </p>
+        
+        <div class="splash-features">
+            <div class="feature-item">
+                <i class="fas fa-chart-line"></i>
+                <span>Real-time Tracking</span>
+            </div>
+            <div class="feature-item">
+                <i class="fas fa-shield-alt"></i>
+                <span>Secure Access</span>
+            </div>
+            <div class="feature-item">
+                <i class="fas fa-mobile-alt"></i>
+                <span>Mobile Friendly</span>
+            </div>
+        </div>
+        
+        <a href="{{ url_for('login') }}" class="splash-button">
+            <i class="fas fa-sign-in-alt"></i>
+            Access System
+            <span class="button-shine"></span>
+        </a>
+        
+        <div class="splash-footer">
+            <p>© 2024 AMIGA OS. All rights reserved.</p>
+        </div>
+    </div>
+</div>
+
+<style>
+.splash-container {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+}
+
+.splash-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: 
+        radial-gradient(circle at 20% 50%, rgba(255,255,255,0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 50%, rgba(255,255,255,0.1) 0%, transparent 50%);
+    animation: overlayMove 20s ease-in-out infinite;
+}
+
+@keyframes overlayMove {
+    0%, 100% { transform: scale(1) translateY(0); }
+    50% { transform: scale(1.1) translateY(-20px); }
+}
+
+.splash-content {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    animation: fadeInUp 1s ease-out;
+    max-width: 600px;
+    padding: 2rem;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.splash-logo-container {
+    position: relative;
+    margin: 0 auto 2rem;
+    width: 200px;
+    height: 200px;
+}
+
+.splash-logo {
+    width: 200px;
+    height: 200px;
+    margin: 0 auto;
+    background: rgba(255,255,255,0.95);
+    border-radius: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 
+        0 20px 60px rgba(0,0,0,0.3),
+        0 0 0 1px rgba(255,255,255,0.1) inset;
+    animation: logoFloat 3s ease-in-out infinite;
+    position: relative;
+    z-index: 2;
+}
+
+.splash-logo img {
+    width: 160px;
+    height: 160px;
+    object-fit: contain;
+}
+
+.logo-glow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 250px;
+    height: 250px;
+    background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 70%);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+    z-index: 1;
+}
+
+@keyframes logoFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 0.5; transform: translate(-50%, -50%) scale(1); }
+    50% { opacity: 0.8; transform: translate(-50%, -50%) scale(1.1); }
+}
+
+.splash-title {
+    margin-bottom: 1rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.title-main {
+    display: block;
+    font-size: 4rem;
+    color: var(--white);
+    text-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    letter-spacing: 2px;
+}
+
+.title-accent {
+    display: block;
+    font-size: 2.5rem;
+    background: linear-gradient(90deg, #ffd89b 0%, #19547b 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 600;
+}
+
+.splash-subtitle {
+    font-size: 1.3rem;
+    color: rgba(255,255,255,0.95);
+    margin-bottom: 3rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.splash-subtitle i {
+    font-size: 1.5rem;
+}
+
+.splash-features {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    margin-bottom: 3rem;
+    flex-wrap: wrap;
+}
+
+.feature-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    color: rgba(255,255,255,0.9);
+    font-size: 0.9rem;
+    padding: 1rem;
+    background: rgba(255,255,255,0.1);
+    border-radius: 15px;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.2);
+    min-width: 120px;
+    transition: all 0.3s;
+}
+
+.feature-item:hover {
+    transform: translateY(-5px);
+    background: rgba(255,255,255,0.15);
+}
+
+.feature-item i {
+    font-size: 2rem;
+}
+
+.splash-button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.2rem 3rem;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: var(--white);
+    text-decoration: none;
+    border-radius: 50px;
+    font-weight: 700;
+    font-size: 1.1rem;
+    transition: all 0.3s;
+    box-shadow: 
+        0 10px 30px rgba(0,0,0,0.3),
+        0 0 0 1px rgba(255,255,255,0.1) inset;
+    overflow: hidden;
+    border: 2px solid rgba(255,255,255,0.2);
+}
+
+.splash-button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    transition: left 0.5s;
+}
+
+.splash-button:hover::before {
+    left: 100%;
+}
+
+.splash-button:hover {
+    transform: translateY(-3px);
+    box-shadow: 
+        0 15px 40px rgba(0,0,0,0.4),
+        0 0 0 1px rgba(255,255,255,0.2) inset;
+}
+
+.splash-button:active {
+    transform: translateY(-1px);
+}
+
+.splash-footer {
+    margin-top: 4rem;
+    color: rgba(255,255,255,0.7);
+    font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+    .title-main {
+        font-size: 3rem;
+    }
+    
+    .title-accent {
+        font-size: 2rem;
+    }
+    
+    .splash-subtitle {
+        font-size: 1.1rem;
+    }
+    
+    .splash-features {
+        gap: 1rem;
+    }
+    
+    .feature-item {
+        min-width: 100px;
+        font-size: 0.85rem;
+    }
+}
+</style>
+{% endblock %}
